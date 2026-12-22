@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Precision Level</title>
+<style>
+  /* System fonts - no external requests, works offline on Android */
+
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111518;
+    --bubble: rgba(255,255,255,0.25);
+    --bubble-shine: rgba(255,255,255,0.75);
+    --ring: rgba(255,255,255,0.25);
+    --text: #e8edf2;
+    --text-dim: rgba(232,237,242,0.45);
+    --accent: #00d4a0;
+    --accent2: #00a07a;
+    --level-bg: #1a6b52;
+    --level-bg2: #0e4535;
+    --level-top: #22896a;
+    --bad: #ff4757;
+    --warn: #ffa502;
+    --good: #00d4a0;
+    --btn-bg: rgba(255,255,255,0.07);
+    --btn-border: rgba(255,255,255,0.12);
+  }
+
+  /* THEMES */
+  [data-theme="ocean"] {
+    --accent: #00b4d8; --accent2: #0077a8;
+    --level-bg: #1a5a7a; --level-bg2: #0e3a52; --level-top: #2272a0;
+    --good: #00b4d8;
+  }
+  [data-theme="amber"] {
+    --accent: #ffb347; --accent2: #e08000;
+    --level-bg: #7a4a10; --level-bg2: #52300a; --level-top: #9a6018;
+    --good: #ffb347;
+  }
+  [data-theme="violet"] {
+    --accent: #c77dff; --accent2: #8a2be2;
+    --level-bg: #4a2080; --level-bg2: #2e1055; --level-top: #6030a8;
+    --good: #c77dff;
+  }
+  [data-theme="crimson"] {
+    --accent: #ff4d6d; --accent2: #c1121f;
+    --level-bg: #7a1525; --level-bg2: #500d18; --level-top: #9a1e30;
+    --good: #ff4d6d;
+  }
+  [data-theme="arctic"] {
+    --bg: #f0f4f8; --surface: #e2eaf2; --text: #1a2535;
+    --text-dim: rgba(26,37,53,0.45); --btn-bg: rgba(0,0,0,0.06);
+    --btn-border: rgba(0,0,0,0.12); --ring: rgba(0,0,0,0.15);
+    --bubble: rgba(255,255,255,0.6); --bubble-shine: rgba(255,255,255,0.95);
+    --accent: #2196f3; --accent2: #1565c0;
+    --level-bg: #6aaee8; --level-bg2: #4a8fd0; --level-top: #82bef0;
+    --good: #2196f3;
+  }
+  [data-theme="night"] {
+    --accent: #39ff14; --accent2: #29b30f;
+    --level-bg: #1a5010; --level-bg2: #0e3208; --level-top: #226614;
+    --good: #39ff14;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+  }
+
+  body {
+    font-family: 'Inter', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    user-select: none;
+    /* Fill behind notches and status bar */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* HEADER */
+  .header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px 8px;
+    flex-shrink: 0;
+  }
+  .app-title {
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--good);
+    box-shadow: 0 0 6px var(--good);
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .status-dot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .status-dot.bad { background: var(--bad); box-shadow: 0 0 6px var(--bad); }
+
+  /* READOUTS */
+  .readouts {
+    width: 100%;
+    max-width: 480px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    padding: 0 20px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .readout {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .readout-label {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-family: 'Roboto Mono', 'Courier New', monospace;
+  }
+  .readout-value {
+    font-family: 'Roboto Mono', 'Courier New', monospace;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--text);
+    transition: color 0.3s;
+    line-height: 1;
+  }
+  .readout-value.accent { color: var(--accent); }
+  .readout.right { text-align: right; }
+  .readout.center { text-align: center; align-items: center; }
+
+  /* MAIN LEVEL */
+  .level-container {
+    width: 100%;
+    max-width: 480px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 16px 0;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .level-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    align-items: center;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* VERTICAL BAR */
+  .vbar-wrap {
+    width: 70px;
+    flex-shrink: 0;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .vbar {
+    width: 64px;
+    flex: 1;
+    max-height: 320px;
+    border-radius: 32px;
+    background:
+      linear-gradient(to right, rgba(0,0,0,0.35) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.35) 100%),
+      linear-gradient(to bottom, var(--level-top) 0%, var(--level-bg) 40%, var(--level-bg2) 100%);
+    border: 2px solid rgba(255,255,255,0.25);
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 3px 0 8px rgba(0,0,0,0.5),
+      inset -3px 0 8px rgba(0,0,0,0.5),
+      inset 0 4px 12px rgba(0,0,0,0.4),
+      inset 0 -4px 12px rgba(0,0,0,0.4),
+      2px 4px 16px rgba(0,0,0,0.6),
+      0 0 0 1px rgba(0,0,0,0.4);
+  }
+  /* top shine strip */
+  .vbar::before {
+    content: '';
+    position: absolute;
+    left: 25%; right: 25%;
+    top: 6px; height: 35%;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.18), transparent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  /* center tick marks via box-shadow on a pseudo */
+  .vbar::after {
+    content: '';
+    position: absolute;
+    left: 4px; right: 4px;
+    top: calc(50% - 28px);
+    height: 2px;
+    background: rgba(255,255,255,0.35);
+    border-radius: 1px;
+    box-shadow: 0 56px 0 rgba(255,255,255,0.35);
+    z-index: 2;
+  }
+  .vbar-bubble {
+    position: absolute;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    left: 50%; transform: translate(-50%, -50%);
+    background:
+      radial-gradient(circle at 35% 28%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.4) 25%, rgba(200,220,210,0.15) 55%, rgba(0,0,0,0.3) 100%);
+    box-shadow:
+      0 6px 20px rgba(0,0,0,0.7),
+      0 2px 6px rgba(0,0,0,0.5),
+      inset 0 -4px 8px rgba(0,0,0,0.3),
+      inset 2px 3px 6px rgba(255,255,255,0.6);
+    transition: background 0.3s, box-shadow 0.3s;
+    top: 50%;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 3;
+  }
+  .vbar-bubble.leveled {
+    background:
+      radial-gradient(circle at 35% 28%, rgba(255,255,255,0.95) 0%, rgba(180,255,220,0.7) 30%, var(--good) 70%, rgba(0,80,50,0.5) 100%);
+    box-shadow:
+      0 0 20px var(--good),
+      0 6px 20px rgba(0,0,0,0.5),
+      inset 0 -4px 8px rgba(0,100,60,0.4),
+      inset 2px 3px 6px rgba(255,255,255,0.7);
+  }
+
+  /* CENTER COLUMN */
+  .center-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-height: 0;
+    align-self: stretch;
+    justify-content: center;
+  }
+
+  /* CIRCULAR LEVEL */
+  .circle-level-wrap {
+    width: 100%;
+    aspect-ratio: 1;
+    position: relative;
+    align-self: center;
+  }
+  .circle-level {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse at 50% 35%, var(--level-top) 0%, var(--level-bg) 45%, var(--level-bg2) 100%);
+    border: 2px solid rgba(255,255,255,0.25);
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 0 8px 24px rgba(0,0,0,0.55),
+      inset 0 -4px 16px rgba(0,0,0,0.3),
+      inset 6px 0 18px rgba(0,0,0,0.3),
+      inset -6px 0 18px rgba(0,0,0,0.3),
+      4px 8px 32px rgba(0,0,0,0.7),
+      0 0 0 1px rgba(0,0,0,0.4);
+  }
+  /* rim highlight */
+  .circle-level::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 40% 20%, rgba(255,255,255,0.18) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 1;
+  }
+  /* Rings */
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--ring);
+    transform: translate(-50%, -50%);
+    left: 50%; top: 50%;
+    pointer-events: none;
+  }
+  .ring-1 { width: 25%; height: 25%; }
+  .ring-2 { width: 50%; height: 50%; }
+  .ring-3 { width: 75%; height: 75%; }
+  /* Crosshairs */
+  .crosshair {
+    position: absolute;
+    background: var(--ring);
+    pointer-events: none;
+  }
+  .crosshair-h { left: 0; right: 0; top: 50%; height: 1px; transform: translateY(-50%); }
+  .crosshair-v { top: 0; bottom: 0; left: 50%; width: 1px; transform: translateX(-50%); }
+  /* Angle marker */
+  .angle-marker {
+    position: absolute;
+    top: -2px; left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 12px solid var(--accent);
+    filter: drop-shadow(0 0 4px var(--accent));
+  }
+  .circle-bubble {
+    position: absolute;
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 35% 28%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.45) 22%, rgba(200,225,215,0.15) 50%, rgba(0,0,0,0.35) 100%);
+    box-shadow:
+      0 8px 28px rgba(0,0,0,0.75),
+      0 3px 8px rgba(0,0,0,0.5),
+      inset 0 -6px 12px rgba(0,0,0,0.35),
+      inset 3px 4px 10px rgba(255,255,255,0.65);
+    transform: translate(-50%, -50%);
+    left: 50%; top: 50%;
+    pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 3;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .circle-bubble.leveled {
+    background:
+      radial-gradient(circle at 35% 28%, rgba(255,255,255,0.98) 0%, rgba(180,255,220,0.75) 28%, var(--good) 65%, rgba(0,80,50,0.55) 100%);
+    box-shadow:
+      0 0 32px var(--good),
+      0 8px 28px rgba(0,0,0,0.55),
+      inset 0 -6px 12px rgba(0,100,60,0.4),
+      inset 3px 4px 10px rgba(255,255,255,0.75);
+  }
+  .bubble-lbl {
+    font-family: 'Inter', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(0,0,0,0.7);
+    line-height: 1;
+    text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+    pointer-events: none;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    transition: color 0.3s;
+  }
+  .leveled .bubble-lbl {
+    color: rgba(0,50,30,0.9);
+    text-shadow: 0 1px 3px rgba(255,255,255,0.6);
+  }
+  /* Level state glow */
+  .level-glow {
+    position: absolute;
+    inset: 0; border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+    background: radial-gradient(circle, var(--good) 0%, transparent 65%);
+    mix-blend-mode: screen;
+  }
+  .level-glow.active { opacity: 0.12; }
+
+  /* HORIZONTAL BAR */
+  .hbar {
+    width: 100%;
+    height: 68px;
+    border-radius: 34px;
+    background:
+      linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.4) 100%),
+      linear-gradient(to right, var(--level-top) 0%, var(--level-bg) 40%, var(--level-bg2) 100%);
+    border: 2px solid rgba(255,255,255,0.25);
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+      inset 0 4px 10px rgba(0,0,0,0.55),
+      inset 0 -4px 10px rgba(0,0,0,0.55),
+      inset 4px 0 10px rgba(0,0,0,0.4),
+      inset -4px 0 10px rgba(0,0,0,0.4),
+      2px 6px 20px rgba(0,0,0,0.65),
+      0 0 0 1px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+  }
+  /* top shine strip */
+  .hbar::before {
+    content: '';
+    position: absolute;
+    top: 4px; bottom: 60%;
+    left: 10%; right: 10%;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.2), transparent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  /* center tick marks */
+  .hbar::after {
+    content: '';
+    position: absolute;
+    top: 4px; bottom: 4px;
+    left: calc(50% - 32px);
+    width: 2px;
+    background: rgba(255,255,255,0.35);
+    border-radius: 1px;
+    box-shadow: 64px 0 0 rgba(255,255,255,0.35);
+    z-index: 2;
+  }
+  .hbar-bubble {
+    position: absolute;
+    width: 62px; height: 62px;
+    border-radius: 50%;
+    top: 50%; transform: translate(-50%, -50%);
+    background:
+      radial-gradient(circle at 35% 28%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.4) 25%, rgba(200,220,210,0.15) 55%, rgba(0,0,0,0.3) 100%);
+    box-shadow:
+      0 6px 22px rgba(0,0,0,0.7),
+      0 2px 6px rgba(0,0,0,0.5),
+      inset 0 -5px 10px rgba(0,0,0,0.3),
+      inset 3px 4px 8px rgba(255,255,255,0.65);
+    transition: background 0.3s, box-shadow 0.3s;
+    left: 50%;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 3;
+  }
+  .hbar-bubble.leveled {
+    background:
+      radial-gradient(circle at 35% 28%, rgba(255,255,255,0.95) 0%, rgba(180,255,220,0.7) 30%, var(--good) 70%, rgba(0,80,50,0.5) 100%);
+    box-shadow:
+      0 0 22px var(--good),
+      0 6px 20px rgba(0,0,0,0.5),
+      inset 0 -5px 10px rgba(0,100,60,0.4),
+      inset 3px 4px 8px rgba(255,255,255,0.7);
+  }
+
+  /* BUTTONS */
+  .controls {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 12px 16px 20px;
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+  .btn-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: none;
+    background:
+      radial-gradient(circle at 40% 32%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 40%, transparent 70%),
+      linear-gradient(to bottom, #2a2e35, #17191e);
+    color: var(--text-dim);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 22px;
+    transition: all 0.12s;
+    position: relative;
+    box-shadow:
+      0 6px 16px rgba(0,0,0,0.6),
+      0 2px 4px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.15),
+      inset 0 -2px 4px rgba(0,0,0,0.4);
+  }
+  .btn:active {
+    transform: scale(0.9) translateY(2px);
+    box-shadow:
+      0 2px 6px rgba(0,0,0,0.6),
+      inset 0 2px 6px rgba(0,0,0,0.5),
+      inset 0 -1px 0 rgba(255,255,255,0.08);
+  }
+  .btn:hover { color: var(--accent); }
+  .btn.active {
+    color: var(--accent);
+    box-shadow:
+      0 0 14px var(--accent)55,
+      0 6px 16px rgba(0,0,0,0.6),
+      inset 0 1px 0 rgba(255,255,255,0.12),
+      inset 0 -2px 4px rgba(0,0,0,0.4);
+  }
+  .btn-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    white-space: nowrap;
+    font-family: 'Roboto Mono', 'Courier New', monospace;
+  }
+
+  svg.icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* LANDSCAPE MODE */
+  @media (orientation: landscape) {
+    html, body {
+      height: 100dvh;
+      width: 100dvw;
+    }
+    body {
+      flex-direction: row;
+      align-items: stretch;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .level-container {
+      flex-direction: row;
+      flex: 1;
+      max-width: none;
+      width: auto;
+      padding: 6px 8px;
+      gap: 8px;
+      align-items: stretch;
+      height: 100%;
+    }
+    .level-row {
+      flex: 1;
+      flex-direction: row;
+      align-items: stretch;
+      height: 100%;
+    }
+    .vbar-wrap {
+      width: 58px;
+      flex-shrink: 0;
+      align-self: stretch;
+      height: 100%;
+    }
+    .vbar {
+      max-height: none;
+      height: 100%;
+      flex: 1;
+    }
+    .center-col {
+      flex: 1;
+      gap: 6px;
+      height: 100%;
+      justify-content: center;
+    }
+    .circle-level-wrap {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      aspect-ratio: 1;
+      max-height: calc(100dvh - 90px);
+      align-self: center;
+    }
+    .hbar {
+      height: 52px;
+      border-radius: 26px;
+      flex-shrink: 0;
+    }
+    .controls {
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      width: auto;
+      max-width: none;
+      padding: 8px 14px;
+      gap: 8px;
+      margin-top: 0;
+      flex-shrink: 0;
+      border-left: 1px solid rgba(255,255,255,0.06);
+      height: 100%;
+    }
+    .btn-wrap {
+      flex-direction: row;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn { width: 50px; height: 50px; font-size: 18px; }
+    .btn-label { font-size: 10px; width: 64px; }
+  }
+
+  /* COLOR PANEL */
+  .color-panel {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .color-panel.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .color-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 24px 36px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .color-panel.open .color-sheet { transform: translateY(0); }
+  .sheet-title {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    font-family: 'Roboto Mono', 'Courier New', monospace;
+  }
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .color-swatch {
+    border-radius: 14px;
+    padding: 14px 12px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .color-swatch:active { transform: scale(0.94); }
+  .color-swatch.selected { border-color: var(--text); }
+  .swatch-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+  }
+  .swatch-name {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* CALIBRATE FEEDBACK */
+  .cal-toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: var(--accent);
+    color: #000;
+    padding: 12px 28px;
+    border-radius: 40px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    font-size: 13px;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .cal-toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* Prevent layout shift */
+  .spacer { width: 48px; height: 48px; }
+
+  svg.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body data-theme="default">
+
+<!-- hidden readout values kept for JS, not displayed -->
+<span id="readX" style="display:none"></span>
+<span id="readY" style="display:none"></span>
+<span id="readA" style="display:none"></span>
+<span id="readG" style="display:none"></span>
+<span id="readGF" style="display:none"></span>
+<span id="statusDot" style="display:none"></span>
+
+<!-- MAIN LEVEL -->
+<div class="level-container">
+  <div class="level-row">
+    <!-- Vertical bar -->
+    <div class="vbar-wrap">
+      <div class="vbar" id="vbar">
+        <div class="vbar-bubble" id="vBubble"><span class="bubble-lbl" id="vLbl">0.0°</span></div>
+      </div>
+    </div>
+    <!-- Circle + Horizontal bar stacked -->
+    <div class="center-col">
+      <div class="circle-level-wrap">
+        <div class="circle-level" id="circleLevel">
+          <div class="ring ring-1"></div>
+          <div class="ring ring-2"></div>
+          <div class="ring ring-3"></div>
+          <div class="crosshair crosshair-h"></div>
+          <div class="crosshair crosshair-v"></div>
+          <div class="angle-marker"></div>
+          <div class="level-glow" id="levelGlow"></div>
+          <div class="circle-bubble" id="circleBubble">
+            <span class="bubble-lbl" id="cLblA">0.0°</span>
+            <span class="bubble-lbl" id="cLblXY" style="font-size:10px;opacity:0.75"></span>
+          </div>
+        </div>
+      </div>
+      <!-- Horizontal bar -->
+      <div class="hbar" id="hbar">
+        <div class="hbar-bubble" id="hBubble"><span class="bubble-lbl" id="hLbl">0.0°</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <div class="btn-wrap">
+    <button class="btn" id="btnColor" title="Colors">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <span class="btn-label">Theme</span>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn" id="btnCal" title="Calibrate">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><path d="m4.93 4.93 2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+    </button>
+    <span class="btn-label">Calibrate</span>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn" id="btnReset" title="Reset">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+    <span class="btn-label">Reset</span>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn" id="btnSound" title="Sound">
+      <svg class="icon" id="soundIcon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+    </button>
+    <span class="btn-label" id="soundLabel">Sound</span>
+  </div>
+</div>
+
+<!-- COLOR PANEL -->
+<div class="color-panel" id="colorPanel">
+  <div class="color-sheet">
+    <div class="sheet-title">Select Theme</div>
+    <div class="color-grid" id="colorGrid"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="cal-toast" id="calToast"></div>
+
+<script>
+const themes = [
+  { id: 'default', name: 'Emerald',  bg: '#0a0c0f', dot: '#00d4a0', swatch: '#111518' },
+  { id: 'ocean',   name: 'Ocean',    bg: '#0a0f14', dot: '#00b4d8', swatch: '#0d1520' },
+  { id: 'amber',   name: 'Amber',    bg: '#0d0a05', dot: '#ffb347', swatch: '#1a1005' },
+  { id: 'violet',  name: 'Violet',   bg: '#0c0814', dot: '#c77dff', swatch: '#1a0a2e' },
+  { id: 'crimson', name: 'Crimson',  bg: '#0d0508', dot: '#ff4d6d', swatch: '#2a0a0f' },
+  { id: 'arctic',  name: 'Arctic',   bg: '#f0f4f8', dot: '#2196f3', swatch: '#e2eaf2' },
+  { id: 'night',   name: 'Neon',     bg: '#040a04', dot: '#39ff14', swatch: '#0a1a0a' },
+];
+
+// State
+let calibX = 0, calibY = 0;
+let curX = 0, curY = 0;
+let soundOn = true;
+let currentTheme = 'default';
+let audioCtx = null;
+
+// DOM
+const body = document.body;
+const circleBubble = document.getElementById('circleBubble');
+const vBubble = document.getElementById('vBubble');
+const hBubble = document.getElementById('hBubble');
+const levelGlow = document.getElementById('levelGlow');
+const statusDot = document.getElementById('statusDot');
+const readX = document.getElementById('readX');
+const readY = document.getElementById('readY');
+const readA = document.getElementById('readA');
+const readG = document.getElementById('readG');
+const readGF = document.getElementById('readGF');
+const cLblA = document.getElementById('cLblA');
+const cLblXY = document.getElementById('cLblXY');
+const vLbl = document.getElementById('vLbl');
+const hLbl = document.getElementById('hLbl');
+const calToast = document.getElementById('calToast');
+const colorPanel = document.getElementById('colorPanel');
+const colorGrid = document.getElementById('colorGrid');
+const btnColor = document.getElementById('btnColor');
+const btnCal = document.getElementById('btnCal');
+const btnReset = document.getElementById('btnReset');
+const btnSound = document.getElementById('btnSound');
+const soundIcon = document.getElementById('soundIcon');
+
+// Build color swatches
+themes.forEach(t => {
+  const sw = document.createElement('div');
+  sw.className = 'color-swatch' + (t.id === currentTheme ? ' selected' : '');
+  sw.style.background = t.swatch;
+  sw.innerHTML = `<div class="swatch-dot" style="background:${t.dot}"></div><span class="swatch-name" style="color:${t.dot}">${t.name}</span>`;
+  sw.addEventListener('click', () => {
+    selectTheme(t.id);
+    setTimeout(() => colorPanel.classList.remove('open'), 180);
+  });
+  sw.dataset.id = t.id;
+  colorGrid.appendChild(sw);
+});
+
+function selectTheme(id) {
+  body.dataset.theme = id;
+  currentTheme = id;
+  colorGrid.querySelectorAll('.color-swatch').forEach(s => {
+    s.classList.toggle('selected', s.dataset.id === id);
+  });
+  try { localStorage.setItem('level_theme', id); } catch(e) {}
+}
+
+// Restore saved theme on load
+try {
+  const saved = localStorage.getItem('level_theme');
+  if (saved) selectTheme(saved);
+} catch(e) {}
+
+// Sensor / demo mode
+let usingRealSensor = false;
+
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity || e.acceleration;
+  if (!g) return;
+  usingRealSensor = true;
+  let gx = g.x || 0, gy = g.y || 0, gz = g.z || 0;
+  const mag = Math.sqrt(gx*gx + gy*gy + gz*gz) || 9.807;
+
+  // Remap axes based on current screen orientation angle
+  // so bubbles always behave correctly regardless of how phone is held
+  const angle = (screen.orientation && screen.orientation.angle != null)
+    ? screen.orientation.angle
+    : (window.orientation || 0);
+
+  let rx = gx, ry = gy;
+  if (angle === 90 || angle === -270) {
+    rx = -gy; ry = gx;
+  } else if (angle === -90 || angle === 270) {
+    rx = gy; ry = -gx;
+  } else if (angle === 180 || angle === -180) {
+    rx = -gx; ry = -gy;
+  }
+
+  const xAngle = Math.asin(Math.max(-1, Math.min(1, rx / mag))) * 180 / Math.PI;
+  const yAngle = Math.asin(Math.max(-1, Math.min(1, ry / mag))) * 180 / Math.PI;
+  curX = xAngle - calibX;
+  curY = yAngle - calibY;
+  readG.textContent = mag.toFixed(3) + ' m/s²';
+  readGF.textContent = (mag / 9.807).toFixed(3) + ' G';
+  updateUI();
+}
+
+// Demo / mouse mode for desktop
+let demoX = 0, demoY = 0;
+let demoTarget = { x: 0, y: 0 };
+let demoInterval;
+
+function startDemo() {
+  // Gentle auto-drift for demo
+  demoInterval = setInterval(() => {
+    if (usingRealSensor) { clearInterval(demoInterval); return; }
+    demoTarget.x += (Math.random() - 0.5) * 3;
+    demoTarget.y += (Math.random() - 0.5) * 3;
+    demoTarget.x = Math.max(-30, Math.min(30, demoTarget.x));
+    demoTarget.y = Math.max(-30, Math.min(30, demoTarget.y));
+  }, 2000);
+
+  (function animDemo() {
+    if (usingRealSensor) return;
+    demoX += (demoTarget.x - demoX) * 0.04;
+    demoY += (demoTarget.y - demoY) * 0.04;
+    curX = demoX - calibX;
+    curY = demoY - calibY;
+    const mag = 9.807;
+    readG.textContent = mag.toFixed(3) + ' m/s²';
+    readGF.textContent = '1.000 G';
+    updateUI();
+    requestAnimationFrame(animDemo);
+  })();
+}
+
+// Mouse/touch tilt control for desktop
+document.addEventListener('mousemove', e => {
+  if (usingRealSensor) return;
+  const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+  demoTarget.x = (e.clientX - cx) / cx * 35;
+  demoTarget.y = -(e.clientY - cy) / cy * 35;
+});
+
+// Spring physics state
+const spring = {
+  // circle bubble
+  cx: 50, cy: 50, cvx: 0, cvy: 0,
+  // vbar bubble
+  vy: 50, vvy: 0,
+  // hbar bubble
+  hx: 50, hvx: 0,
+  // targets
+  tcx: 50, tcy: 50, tvy: 50, thx: 50
+};
+const STIFFNESS = 0.025;
+const DAMPING   = 0.88;
+
+function tickSpring() {
+  // Circle X
+  const cax = (spring.tcx - spring.cx) * STIFFNESS;
+  spring.cvx = spring.cvx * DAMPING + cax;
+  spring.cx += spring.cvx;
+  // Circle Y
+  const cay = (spring.tcy - spring.cy) * STIFFNESS;
+  spring.cvy = spring.cvy * DAMPING + cay;
+  spring.cy += spring.cvy;
+  // VBar
+  const vay = (spring.tvy - spring.vy) * STIFFNESS;
+  spring.vvy = spring.vvy * DAMPING + vay;
+  spring.vy += spring.vvy;
+  // HBar
+  const hax = (spring.thx - spring.hx) * STIFFNESS;
+  spring.hvx = spring.hvx * DAMPING + hax;
+  spring.hx += spring.hvx;
+
+  circleBubble.style.left = spring.cx + '%';
+  circleBubble.style.top  = spring.cy + '%';
+  vBubble.style.top  = spring.vy + '%';
+  hBubble.style.left = spring.hx + '%';
+
+  requestAnimationFrame(tickSpring);
+}
+tickSpring();
+
+function updateUI() {
+  const ax = curX, ay = curY;
+  const angle = Math.sqrt(ax*ax + ay*ay);
+  const isLevel = angle < 0.8;
+  const isBad = angle > 15;
+
+  readX.textContent = (ax >= 0 ? '+' : '') + ax.toFixed(2) + '°';
+  readY.textContent = (ay >= 0 ? '+' : '') + ay.toFixed(2) + '°';
+  readA.textContent = angle.toFixed(2) + '°';
+
+  // Status
+  statusDot.className = 'status-dot' + (isLevel ? '' : isBad ? ' bad' : ' warn');
+
+  // Level glow + bubble color
+  levelGlow.classList.toggle('active', isLevel);
+  circleBubble.classList.toggle('leveled', isLevel);
+  vBubble.classList.toggle('leveled', Math.abs(ay) < 0.8);
+  hBubble.classList.toggle('leveled', Math.abs(ax) < 0.8);
+
+  // Circle bubble labels
+  cLblA.textContent = isLevel ? '✓ 0°' : angle.toFixed(1) + '°';
+  cLblXY.textContent = (ax >= 0 ? '+' : '') + ax.toFixed(1) + '/' + (ay >= 0 ? '+' : '') + ay.toFixed(1);
+
+  // Circle bubble target — clamp within circle
+  const maxR = 33;
+  let bx = ax * 1.4, by = ay * 1.4;
+  const dist = Math.sqrt(bx*bx + by*by);
+  if (dist > maxR) { bx = bx/dist*maxR; by = by/dist*maxR; }
+  spring.tcx = 50 + bx;
+  spring.tcy = 50 - by;
+
+  // Vertical bar target — Y axis
+  const vMax = 40;
+  const vPct = Math.max(-vMax, Math.min(vMax, ay * 1.5));
+  const vbar = document.getElementById('vbar');
+  const vH = vbar.offsetHeight || 260;
+  const vRange = (vH / 2 - 32) / vH * 100;
+  spring.tvy = 50 - vPct / vMax * vRange;
+  vLbl.textContent = (ay >= 0 ? '+' : '') + ay.toFixed(1) + '°';
+
+  // Horizontal bar target — X axis
+  const hMax = 40;
+  const hPct = Math.max(-hMax, Math.min(hMax, ax * 1.5));
+  const hbar = document.getElementById('hbar');
+  const hW = hbar.offsetWidth || 280;
+  const hRange = (hW / 2 - 35) / hW * 100;
+  spring.thx = 50 + hPct / hMax * hRange;
+  hLbl.textContent = (ax >= 0 ? '+' : '') + ax.toFixed(1) + '°';
+
+  // Beep when level
+  if (isLevel && soundOn && Math.abs(ax) < 0.3 && Math.abs(ay) < 0.3) {
+    beepIfNeeded();
+  }
+}
+
+let lastBeep = 0;
+function beepIfNeeded() {
+  const now = Date.now();
+  if (now - lastBeep < 2000) return;
+  lastBeep = now;
+  playBeep();
+}
+
+function playBeep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.type = 'sine'; osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.35);
+  } catch(e) {}
+}
+
+function showToast(msg) {
+  calToast.textContent = msg;
+  calToast.classList.add('show');
+  setTimeout(() => calToast.classList.remove('show'), 1600);
+}
+
+// Button: Calibrate
+btnCal.addEventListener('click', () => {
+  calibX += curX;
+  calibY += curY;
+  curX = 0; curY = 0;
+  demoTarget.x = 0; demoTarget.y = 0;
+  updateUI();
+  showToast('Calibrated ✓');
+  btnCal.classList.add('active');
+  setTimeout(() => btnCal.classList.remove('active'), 600);
+});
+
+// Button: Reset
+btnReset.addEventListener('click', () => {
+  calibX = 0; calibY = 0;
+  demoTarget.x = 0; demoTarget.y = 0;
+  showToast('Reset ✓');
+  btnReset.classList.add('active');
+  setTimeout(() => btnReset.classList.remove('active'), 600);
+});
+
+// Button: Color
+btnColor.addEventListener('click', () => colorPanel.classList.toggle('open'));
+colorPanel.addEventListener('click', e => {
+  if (e.target === colorPanel) colorPanel.classList.remove('open');
+});
+
+// Button: Sound
+btnSound.addEventListener('click', () => {
+  soundOn = !soundOn;
+  btnSound.classList.toggle('active', soundOn);
+  soundIcon.innerHTML = soundOn
+    ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>'
+    : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+  if (soundOn) playBeep();
+});
+
+// Request device motion
+function requestMotion() {
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    DeviceMotionEvent.requestPermission().then(state => {
+      if (state === 'granted') window.addEventListener('devicemotion', onMotion);
+    }).catch(() => {});
+  } else if (typeof DeviceMotionEvent !== 'undefined') {
+    window.addEventListener('devicemotion', onMotion);
+  }
+}
+
+document.addEventListener('click', () => {
+  requestMotion();
+  if (audioCtx?.state === 'suspended') audioCtx.resume();
+}, { once: true });
+
+requestMotion();
+startDemo();
+btnSound.classList.add('active');
+
+</script>
+</body>
+</html>

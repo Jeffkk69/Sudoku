@@ -1,0 +1,20 @@
+{
+  "appId": "com.precisionlevel.app",
+  "appName": "Precision Level",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "backgroundColor": "#0a0c0f"
+    },
+    "StatusBar": {
+      "style": "Dark",
+      "backgroundColor": "#0a0c0f",
+      "overlaysWebView": true
+    }
+  }
+}
