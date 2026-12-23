@@ -1,7 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sudoku</title><link rel="stylesheet" href="style.css"></head><body>
-<header><h1>Sudoku</h1><button id="bNew">New</button><button id="bStats">Stats</button><button id="bSet">Style</button></header>
-<div id="info"><span id="lvl"></span><span id="mis"></span><button id="time"></button></div>
+<nav id="top">
+<button id="bNew" aria-label="New puzzle"><svg viewBox="0 0 24 24"><path d="M5 3h14v13l-5 5H5zM14 21v-5h5M9 6v9M13 6v9M7 8h9M7 12h9"/></svg></button>
+<button data-a="hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 16c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7zM9 19h6M10 22h4M10 10l2 6 2-6"/></svg></button>
+<button id="time" aria-label="Pause"></button>
+<button data-a="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M5 14c3-7 12-7 15 1M4 8v7h7"/></svg></button>
+<button id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg></button>
+</nav>
 <main id="board"></main>
-<nav id="tools"><button data-a="undo">Undo</button><button data-a="erase">Erase</button><button data-a="notes">Notes</button><button data-a="auto">Fill notes</button><button data-a="hint">Hint</button></nav>
-<nav id="pad"></nav>
+<div id="info"><span id="lvl"></span><button id="bMore" aria-label="More"><svg viewBox="0 0 24 24"><path d="M3 9h18M3 15h18"/></svg></button><span id="clk"></span></div>
+<div id="keys"><div id="pad"></div>
+<button data-a="erase" aria-label="Erase"><svg viewBox="0 0 24 24"><path d="M4 14 13 5l6 6-8 8H9zM8 10l6 6M4 22h16"/></svg></button>
+<button data-a="notes" aria-label="Notes"><small></small><svg viewBox="0 0 24 24"><path d="M3 21l1-5L16 4l4 4L8 20zM13 7l4 4"/></svg></button></div>
 <dialog id="dlg"></dialog><script src="app.js"></script></body></html>
